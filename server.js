@@ -1,49 +1,68 @@
 // backend/server.js
-import express from "express";// Khung ứng dụng web
-import cors from "cors";// Cho phép chia sẻ tài nguyên chéo nguồn
-import cookieParser from "cookie-parser";// Phân tích cookie
-import dotenv from "dotenv";//  Quản lý biến môi trường
-dotenv.config(); // Load biến môi trường từ .env
+import express from "express";
+import session from "express-session"; // ✅ thêm import session
+import cors from "cors";
+import cookieParser from "cookie-parser";
+import dotenv from "dotenv";
+import morgan from "morgan";
 
-// Import hàm kiểm tra kết nối DB
+dotenv.config();
 
 import { testConnection } from "./src/config/database.js";
-
-// Import routes
 import authRoutes from "./src/routes/auth.js";
 import assignmentRoutes from "./src/routes/assignments.js";
 import documentRoutes from "./src/routes/documents.js";
 import userRoutes from "./src/routes/user.js";
 import testRoutes from "./src/routes/test.js";
-import morgan from "morgan";
 
-// Tạo ứng dụng Express
 const app = express();
-// Cổng server
 const PORT = process.env.PORT || 5000;
 
-// ✅ CORS cho frontend cross-site cookie
+// -------------------------
+// Middleware
+// -------------------------
+
+// 1️⃣ CORS: phải đứng trước session và cookieParser
 app.use(cors({
-  origin: "https://smartedu-nine.vercel.app", // domain frontend của bạn
-  credentials: true, // bắt buộc để gửi cookie
+  origin: "https://smartedu-nine.vercel.app", // domain frontend
+  credentials: true, // cho phép gửi cookie
 }));
-// Ghi log yêu cầu HTTP
-app.use(morgan("dev"))
-// Phân tích JSON và cookie
-app.use(express.json());
-// Phân tích cookie
+
+// 2️⃣ Cookie parser
 app.use(cookieParser());
+
+// 3️⃣ Session
+app.use(session({
+  secret: process.env.SESSION_SECRET || "mysecretkey",
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production", // true trên HTTPS
+    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+    maxAge: 24 * 60 * 60 * 1000 // 1 ngày
+  }
+}));
+
+// 4️⃣ Body parser
+app.use(express.json());
+
+// 5️⃣ HTTP logger
+app.use(morgan("dev"));
+
+// -------------------------
+// Routes
+// -------------------------
 
 // Test route
 app.get("/", (req, res) => {
   res.json({ message: "Backend OK!" });
 });
 
-// Health check route
+// Health check
 app.get("/api/health", (req, res) => {
   res.status(200).json({ status: "OK" });
 });
-
 
 // API group
 app.use("/api/auth", authRoutes);
@@ -52,13 +71,13 @@ app.use("/api/documents", documentRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/test", testRoutes);
 
-// Phục vụ file tĩnh từ thư mục uploads
+// Phục vụ file tĩnh
 app.use("/uploads", express.static("uploads"));
 
-// Khởi động server
+// -------------------------
+// Start server
+// -------------------------
 app.listen(PORT, async () => {
   console.log(`🚀 Server running on port ${PORT}`);
-
-  // Kiểm tra kết nối DB khi server khởi động
   await testConnection();
 });
