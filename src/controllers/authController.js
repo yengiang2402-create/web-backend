@@ -1,51 +1,55 @@
 import User from "../models/User.js"
+// Thư viện mã hóa mật khẩu và tạo token
 import bcrypt from "bcrypt"
+// JWT
 import jwt from "jsonwebtoken"
 
+// Bí mật JWT
 const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key-change-in-production"
 
+// Đăng ký người dùng
 export const register = async (req, res) => {
   try {
     const { email, password, confirmPassword, name, role, gender, birth_date } = req.body
 
-    // Validation
+    // Kiểm tra dữ liệu đầu vào
     if (!email || !password || !name) {
       return res.status(400).json({ error: "Missing required fields" })
     }
-
+    // Kiểm tra mật khẩu xác nhận
     if (password !== confirmPassword) {
       return res.status(400).json({ error: "Passwords do not match" })
     }
 
-    // Check if user exists
+    // Kiểm tra email đã tồn tại
     const existingUser = await User.findByEmail(email)
     if (existingUser) {
       return res.status(400).json({ error: "Email already exists" })
     }
 
-    // Hash password
+    // Mã hóa mật khẩu
     const hashedPassword = await bcrypt.hash(password, 10)
 
-    // Create user
+    // Tạo user mới
     const newUser = await User.create({
       email,
-      password: hashedPassword, // dùng key "password"
-      name,                     // dùng key "name"
+      password: hashedPassword,
+      name,
       role: role || "student",
       gender,
       birth_date,
     })
 
-    // Generate token
+    // Tạo token
     const token = jwt.sign({ userId: newUser.id }, JWT_SECRET, { expiresIn: "7d" })
-
-    res.cookie("auth_token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+    // Lưu token trong cookie
+    res.cookie("auth_token", token, {// cấu hình cookie
+      httpOnly: true,// không cho truy cập từ JS phía client
+      secure: process.env.NODE_ENV === "production",// chỉ gửi cookie qua HTTPS trong production
+      sameSite: "lax",// chống CSRF
+      maxAge: 7 * 24 * 60 * 60 * 1000,// 7 days
     })
-
+    // Trả về thông tin user (không kèm mật khẩu)
     res.status(201).json({ user: newUser })
   } catch (error) {
     console.error("Register error:", error)
@@ -53,27 +57,28 @@ export const register = async (req, res) => {
   }
 }
 
+// Đăng nhập người dùng
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body
-
+    // Kiểm tra dữ liệu đầu vào
     if (!email || !password) {
       return res.status(400).json({ error: "Missing email or password" })
     }
 
-    // Find user
+    // Tìm user theo email
     const user = await User.findByEmail(email)
     if (!user) {
       return res.status(401).json({ error: "Invalid credentials" })
     }
 
-    // Verify password
+    // Kiểm tra mật khẩu
     const isValid = await bcrypt.compare(password, user.password)
     if (!isValid) {
       return res.status(401).json({ error: "Invalid credentials" })
     }
 
-    // Generate token
+    // Tạo token
     const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: "7d" })
 
     res.cookie("auth_token", token, {
@@ -82,7 +87,7 @@ export const login = async (req, res) => {
       sameSite: "lax",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     })
-
+    // Trả về thông tin user (không kèm mật khẩu)
     const { password: _pass, ...userWithoutPassword } = user
     res.json({ user: userWithoutPassword })
   } catch (error) {
@@ -91,6 +96,7 @@ export const login = async (req, res) => {
   }
 }
 
+// Lấy thông tin user hiện tại
 export const getCurrentUser = async (req, res) => {
   try {
     const user = await User.findById(req.userId)
@@ -104,6 +110,7 @@ export const getCurrentUser = async (req, res) => {
   }
 }
 
+// Đăng xuất
 export const logout = (req, res) => {
   res.clearCookie("auth_token")
   res.json({ success: true })

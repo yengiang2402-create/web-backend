@@ -1,9 +1,11 @@
 // backend/server.js
-import express from "express";
-import cors from "cors";
-import cookieParser from "cookie-parser";
-import dotenv from "dotenv";
-dotenv.config(); // Load env trước
+import express from "express";// Khung ứng dụng web
+import cors from "cors";// Cho phép chia sẻ tài nguyên chéo nguồn
+import cookieParser from "cookie-parser";// Phân tích cookie
+import dotenv from "dotenv";//  Quản lý biến môi trường
+dotenv.config(); // Load biến môi trường từ .env
+
+// Import hàm kiểm tra kết nối DB
 
 import { testConnection } from "./src/config/database.js";
 
@@ -15,54 +17,49 @@ import userRoutes from "./src/routes/user.js";
 import testRoutes from "./src/routes/test.js";
 import morgan from "morgan";
 
+// Tạo ứng dụng Express
 const app = express();
+// Cổng server
 const PORT = process.env.PORT || 5000;
 
-/* -------------------- MIDDLEWARE -------------------- */
-// CORS chuẩn, hỗ trợ localhost + Vercel
-const allowedOrigins = [
-  "http://localhost:3000",          // local
-  "https://smartedu.vercel.app",    // deploy
-];
-
+// Middleware
 app.use(cors({
-  origin: function (origin, callback) {
-    if (!origin) return callback(null, true); // Postman / server
-    if (allowedOrigins.indexOf(origin) === -1) {
-      return callback(new Error("CORS policy blocks this origin"), false);
-    }
-    return callback(null, true);
-  },
-  credentials: true,
+  origin: true,// Cho phép tất cả các nguồn (có thể tùy chỉnh theo nhu cầu)
+  credentials: true,// Cho phép gửi cookie
 }));
 
-app.use(morgan("dev"));
+// Ghi log yêu cầu HTTP
+app.use(morgan("dev"))
+// Phân tích JSON và cookie
 app.use(express.json());
+// Phân tích cookie
 app.use(cookieParser());
 
-/* ---------------------- ROUTES ----------------------- */
+// Test route
 app.get("/", (req, res) => {
   res.json({ message: "Backend OK!" });
 });
 
+// Health check route
 app.get("/api/health", (req, res) => {
   res.status(200).json({ status: "OK" });
 });
 
-// API groups
+
+// API group
 app.use("/api/auth", authRoutes);
 app.use("/api/assignments", assignmentRoutes);
 app.use("/api/documents", documentRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/test", testRoutes);
 
-// Static uploads
+// Phục vụ file tĩnh từ thư mục uploads
 app.use("/uploads", express.static("uploads"));
 
-/* ------------------- START SERVER -------------------- */
+// Khởi động server
 app.listen(PORT, async () => {
   console.log(`🚀 Server running on port ${PORT}`);
 
-  // Kiểm tra DB
+  // Kiểm tra kết nối DB khi server khởi động
   await testConnection();
 });

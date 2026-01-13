@@ -1,40 +1,25 @@
-import pg from "pg";
-import dotenv from "dotenv";
-import path from "path";
-import { fileURLToPath } from "url";
+import pg from "pg";// PostgreSQL client
+import dotenv from "dotenv";// Load .env
+import path from "path";//Đường dẫn hệ thống
+import { fileURLToPath } from "url";// __dirname trong ES module
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+const __filename = fileURLToPath(import.meta.url);// __filename trong ES module
+const __dirname = path.dirname(__filename);// __dirname trong ES module
 
 // Load .env
 dotenv.config({ path: path.join(__dirname, "../../.env") });
 
 const { Pool } = pg;
+// Tạo pool kết nối
+export const pool = new Pool({
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT),
+  user: process.env.DB_USER,       // postgres
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,   // my-web
+});
 
-let poolInstance;
-
-if (process.env.DATABASE_URL) {
-  // DEPLOY trên Render/Supabase
-  poolInstance = new Pool({
-    connectionString: process.env.DATABASE_URL,
-    ssl: { rejectUnauthorized: false },
-  });
-  console.log("🌐 Using DATABASE_URL for deployed DB");
-} else {
-  // LOCAL
-  poolInstance = new Pool({
-    host: process.env.DB_HOST,
-    port: Number(process.env.DB_PORT),
-    user: process.env.DB_USER,
-    password: process.env.DB_PASSWORD,
-    database: process.env.DB_NAME,
-  });
-  console.log("💻 Using LOCAL PostgreSQL");
-}
-
-// Export luôn instance duy nhất
-export const pool = poolInstance;
-
+// Hàm kiểm tra kết nối DB
 export const testConnection = async () => {
   try {
     const res = await pool.query("SELECT NOW()");
