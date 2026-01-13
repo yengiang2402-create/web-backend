@@ -8,4 +8,5 @@ router.put("/profile", authMiddleware, upload.single("avatar"), updateProfile);
 // Đổi mật khẩu
 router.put("/password", authMiddleware, updatePassword);
 
+
 export default router
