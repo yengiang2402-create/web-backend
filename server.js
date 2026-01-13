@@ -22,12 +22,11 @@ const app = express();
 // Cổng server
 const PORT = process.env.PORT || 5000;
 
-// Middleware
+// ✅ CORS cho frontend cross-site cookie
 app.use(cors({
-  origin: true,// Cho phép tất cả các nguồn (có thể tùy chỉnh theo nhu cầu)
-  credentials: true,// Cho phép gửi cookie
+  origin: "https://smartedu-nine.vercel.app", // domain frontend của bạn
+  credentials: true, // bắt buộc để gửi cookie
 }));
-
 // Ghi log yêu cầu HTTP
 app.use(morgan("dev"))
 // Phân tích JSON và cookie
